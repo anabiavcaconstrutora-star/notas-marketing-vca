@@ -361,6 +361,18 @@ textarea.in{width:100%;min-height:110px;resize:vertical;background:var(--bg);lin
 .evo .ax{fill:var(--muted);font-size:11px;font-family:var(--f-body);font-weight:600}
 .evo .ax.on{fill:var(--fg);font-weight:800}
 .evo .vl{fill:var(--fg);font-size:11px;font-family:var(--f-body);font-weight:800;text-anchor:middle}
+.bar-btn.on{background:var(--neon-soft)}
+.bar-btn.on .bar-k{color:var(--neon)}
+.bar-more{display:block;width:100%;background:none;border:1px dashed var(--line-2);border-radius:9px;padding:8px 10px;margin-top:2px;color:var(--muted);font-weight:700;font-size:13px;text-align:left}
+.bar-more:hover{color:var(--fg);border-color:var(--muted)}
+.fil-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.fil-row .lbl{font-size:12.5px;color:var(--muted);font-weight:600}
+.fil-chip{display:inline-flex;align-items:center;gap:8px;background:var(--neon-soft);border:1px solid rgba(51,242,90,.4);color:var(--neon);border-radius:999px;padding:6px 8px 6px 12px;font-size:13px;font-weight:700;max-width:100%}
+.fil-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fil-chip b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(51,242,90,.18);font-size:12px;flex:none}
+.fil-clear{background:none;border:0;color:var(--muted);font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:4px}
+.fil-clear:hover{color:var(--fg)}
+.click-hint{font-size:12.5px;color:var(--muted);margin:-4px 0 12px}
 .bar-btn{display:block;width:calc(100% + 12px);background:none;border:0;padding:4px 6px;margin:-4px -6px;border-radius:8px;text-align:left;color:inherit}
 .bar-btn:hover{background:var(--surface-2)}
 .bar-btn:hover .bar-k{color:var(--neon)}
@@ -518,6 +530,7 @@ textarea.in{width:100%;min-height:110px;resize:vertical;background:var(--bg);lin
           <select id="fEv" class="in" aria-label="Filtrar por evento"></select>
         </div>
       </div>
+      <div id="nFil"></div>
       <div id="list" class="list"><div class="loading">Carregando notas…</div></div>
     </section>
     <aside class="sum-top" id="sumTop" aria-label="Saída do mês"></aside>
@@ -841,8 +854,8 @@ const SupaStore = {
 /* ---------- estado ---------- */
 const S = {
   notes: [], cfg: { empreendimentos: [], categorias: DEFAULT_CATS.slice(), eventos: DEFAULT_EVENTOS.slice(), orcamentoMensal: 0 },
-  month: todayKey(), q: '', emp: '', ev: '', loaded: false, canWrite: true, flashId: null,
-  tab: 'notas', evPer: todayKey().slice(0, 4), evSel: null,
+  month: todayKey(), q: '', emp: '', ev: '', cat: '', forn: '', loaded: false, canWrite: true, flashId: null,
+  tab: 'notas', evPer: todayKey().slice(0, 4), evSel: null, evFil: {}, evAll: {},
   dash: { ano: todayKey().slice(0, 4), mes: '', evento: '', empreendimento: '', categoria: '' },
   rel: { dividir: 'evento', periodo: todayKey().slice(0, 4), item: '' }
 };
@@ -905,8 +918,10 @@ function renderMonths() {
 function filtered() {
   const q = norm(S.q);
   return notesOf(S.month).filter(n => {
-    if (S.emp && norm(n.empreendimento) !== norm(S.emp)) return false;
-    if (S.ev && norm(n.evento) !== norm(S.ev)) return false;
+    if (S.emp && !evMatch(n, 'empreendimento', S.emp)) return false;
+    if (S.ev && !evMatch(n, 'evento', S.ev)) return false;
+    if (S.cat && !evMatch(n, 'categoria', S.cat)) return false;
+    if (S.forn && !evMatch(n, 'fornecedor', S.forn)) return false;
     if (!q) return true;
     return [n.fornecedor, n.numero, n.descricao, n.empreendimento, n.categoria, n.evento, n.cnpj, brlNum(n.valor)].some(v => norm(v).includes(q));
   }).sort((a, b) => (b.dataEmissao || '').localeCompare(a.dataEmissao || '') || (b.criadoEm || '').localeCompare(a.criadoEm || ''));
@@ -931,14 +946,16 @@ function renderList() {
   const monthNotes = notesOf(S.month);
   // filtro de empreendimento
   const emps = [...new Set(monthNotes.map(n => (n.empreendimento || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  if (S.emp && !emps.some(e => norm(e) === norm(S.emp))) S.emp = '';
+  if (S.emp && S.emp !== '__vazio__' && !emps.some(e => norm(e) === norm(S.emp))) S.emp = '';
   $('#fEmp').innerHTML = `<option value="">Todos os empreendimentos</option>` + emps.map(e => `<option${norm(e) === norm(S.emp) ? ' selected' : ''}>${esc(e)}</option>`).join('');
   $('#fEmp').hidden = emps.length < 2;
   const evs = [...new Set(monthNotes.map(n => (n.evento || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  if (S.ev && !evs.some(e => norm(e) === norm(S.ev))) S.ev = '';
+  if (S.ev && S.ev !== '__vazio__' && !evs.some(e => norm(e) === norm(S.ev))) S.ev = '';
   $('#fEv').innerHTML = `<option value="">Todos os eventos</option>` + evs.map(e => `<option${norm(e) === norm(S.ev) ? ' selected' : ''}>${esc(e)}</option>`).join('');
   $('#fEv').hidden = evs.length < 2;
 
+  const NF = [['ev', 'evento', 'Evento'], ['emp', 'empreendimento', 'Empreendimento'], ['cat', 'categoria', 'Categoria'], ['forn', 'fornecedor', 'Fornecedor']].filter(([k]) => S[k]);
+  $('#nFil').innerHTML = NF.length ? `<div class="fil-row"><span class="lbl">Mostrando só:</span>${NF.map(([k, d, l]) => `<button type="button" class="fil-chip" data-nfclr="${k}" title="Tirar este filtro"><span>${esc(l)}: ${esc(evValLabel(d, S[k]))}</span><b aria-hidden="true">✕</b></button>`).join('')}<button type="button" class="fil-clear" data-nfclr="*">Ver o mês inteiro</button></div>` : '';
   const box = $('#list');
   if (!S.loaded) { box.innerHTML = '<div class="loading">Carregando notas…</div>'; $('#listSub').textContent = ''; return; }
   const rows = filtered();
@@ -957,20 +974,27 @@ function renderList() {
   S.flashId = null;
 }
 
-function barsHTML(groups, total, { limit = 5, cls = '', of = 'do mês', dim = '' } = {}) {
+function barsHTML(groups, total, { limit = 5, cls = '', of = 'do mês', dim = '', attr = 'data-dfil', expand = '', active = '' } = {}) {
   if (!groups.length) return '<p class="empty-mini">Sem lançamentos.</p>';
-  let g = groups.slice(0, limit);
+  const showAll = expand && S.evAll && S.evAll[expand];
+  let g = showAll ? groups.slice() : groups.slice(0, limit);
+  let more = '';
   if (groups.length > limit) {
     const rest = groups.slice(limit);
-    g.push({ k: `Outros (${rest.length})`, total: rest.reduce((a, x) => a + x.total, 0), n: rest.reduce((a, x) => a + x.n, 0) });
+    if (expand) more = showAll
+      ? `<button type="button" class="bar-more" data-evexp="${expand}">Mostrar só os ${limit} maiores</button>`
+      : `<button type="button" class="bar-more" data-evexp="${expand}">Ver os outros ${rest.length} (${brl(rest.reduce((a, x) => a + x.total, 0))})</button>`;
+    else g.push({ k: `Outros (${rest.length})`, total: rest.reduce((a, x) => a + x.total, 0), n: rest.reduce((a, x) => a + x.n, 0) });
   }
   const max = Math.max(...g.map(x => x.total), 1);
+  const pick = x => attr !== 'data-dfil' ? (x.raw || (x.k.startsWith('Outros (') ? '' : '__vazio__')) : x.raw;
   return `<div class="bars ${cls}">` + g.map(x => {
     const inner = `<div class="bar-top"><span class="bar-k" title="${esc(x.k)}">${esc(x.k)}</span><span class="bar-v">${brl(x.total)}</span></div>
     <div class="bar-track"><i style="width:${Math.max(2, x.total / max * 100).toFixed(1)}%"></i></div>
     <div class="bar-sub">${x.n} ${x.n === 1 ? 'nota' : 'notas'} · ${total ? Math.round(x.total / total * 100) : 0}% ${of}</div>`;
-    return dim && x.raw ? `<button type="button" class="bar-btn" data-dfil="${dim}" data-val="${esc(x.raw)}" title="Filtrar por ${esc(x.k)}">${inner}</button>` : `<div>${inner}</div>`;
-  }).join('') + '</div>';
+    const v = pick(x);
+    return dim && v ? `<button type="button" class="bar-btn${active && active === v ? ' on' : ''}" ${attr}="${dim}" data-val="${esc(v)}" title="Ver as notas de ${esc(x.k)}">${inner}</button>` : `<div>${inner}</div>`;
+  }).join('') + more + '</div>';
 }
 
 function yearChart(year) {
@@ -1041,10 +1065,10 @@ function renderSummary() {
 
   const forn = group(list, n => n.fornecedor);
   $('#sumMore').innerHTML = `
-    <div class="panel"><h3>Por evento</h3>${barsHTML(groupDim(list, 'evento'), total)}</div>
-    <div class="panel"><h3>Por empreendimento</h3>${barsHTML(group(list, n => n.empreendimento), total, { cls: 'royal' })}</div>
-    <div class="panel"><h3>Por categoria</h3>${barsHTML(group(list, n => n.categoria), total)}</div>
-    <div class="panel"><h3>Maiores fornecedores</h3>${barsHTML(forn, total, { limit: 4, cls: 'white' })}</div>
+    <div class="panel"><h3>Por evento</h3>${barsHTML(groupDim(list, 'evento'), total, { dim: 'ev', attr: 'data-nfil', expand: 'n-ev', active: S.ev })}</div>
+    <div class="panel"><h3>Por empreendimento</h3>${barsHTML(groupDim(list, 'empreendimento'), total, { cls: 'royal', dim: 'emp', attr: 'data-nfil', expand: 'n-emp', active: S.emp })}</div>
+    <div class="panel"><h3>Por categoria</h3>${barsHTML(groupDim(list, 'categoria'), total, { dim: 'cat', attr: 'data-nfil', expand: 'n-cat', active: S.cat })}</div>
+    <div class="panel"><h3>Maiores fornecedores</h3>${barsHTML(groupDim(list, 'fornecedor'), total, { limit: 4, cls: 'white', dim: 'forn', attr: 'data-nfil', expand: 'n-forn', active: S.forn })}</div>
     <div class="panel yearchart"><h3>Ano de ${k.slice(0, 4)}</h3>${yearChart(k.slice(0, 4))}</div>`;
 }
 
@@ -1854,24 +1878,41 @@ function renderEventos() {
       <span class="bar-track"><i style="width:${c.n ? Math.max(3, c.total / max * 100).toFixed(1) : 0}%"></i></span>
     </button>`).join('')}</div>`;
 }
+const EV_DIMS = [['empreendimento', 'Empreendimento'], ['categoria', 'Categoria'], ['mes', 'Mês'], ['fornecedor', 'Fornecedor']];
+function evMatch(n, dim, val) {
+  if (dim === 'mes') return n.mesRef === val;
+  const v = String(n[dim] || '').trim();
+  return val === '__vazio__' ? !v : norm(v) === norm(val);
+}
+function evValLabel(dim, val) {
+  if (val === '__vazio__') return DIMS[dim].empty || 'Sem informação';
+  return dim === 'mes' ? monthLabel(val) : val;
+}
 function renderEventoDetalhe(box, per) {
   const sem = S.evSel === '__sem__';
   const name = sem ? 'Sem evento' : S.evSel;
-  const list = applyFilter({ periodo: per }).filter(n => sem ? !n.evento : norm(n.evento) === norm(S.evSel))
+  const base = applyFilter({ periodo: per }).filter(n => sem ? !n.evento : norm(n.evento) === norm(S.evSel))
     .sort((a, b) => (b.dataEmissao || b.mesRef || '').localeCompare(a.dataEmissao || a.mesRef || ''));
+  const fil = S.evFil || {};
+  const ativos = EV_DIMS.filter(([d]) => fil[d]);
+  const list = base.filter(n => ativos.every(([d]) => evMatch(n, d, fil[d])));
   const total = sum(list); const ap = list.filter(n => n.status === 'a_pagar');
+  const filtroTxt = ativos.map(([d, l]) => `${l}: ${evValLabel(d, fil[d])}`).join(' · ');
+  const painel = (dim, titulo, o) => `<div class="panel"><h3>${titulo}</h3>${barsHTML(groupDim(list, dim), total, { of: ativos.length ? 'do filtro' : 'do evento', dim, attr: 'data-efil', expand: dim, active: fil[dim] || '', ...o })}</div>`;
   box.innerHTML = `
     <div class="view-head"><div><button type="button" class="back" data-evback>← Todos os eventos</button><h2>${esc(name)}</h2><p>${esc(periodLabel(per))}${sem ? ' · notas lançadas antes de existir o campo evento. Abra cada uma e escolha o evento.' : ''}</p></div>${periodChips(per, 'data-evper')}</div>
-    ${kpiHTML([['Total gasto', brl(total), '', 'main'], ['Notas', String(list.length)], ['Ticket médio', list.length ? brl(total / list.length) : '—'], ['A pagar', brl(sum(ap)), ap.length ? `${ap.length} em aberto` : 'tudo pago']])}
-    ${!sem && list.length ? '<div class="rep-row"><button class="btn-ghost" type="button" data-evrep="pdf">Relatório PDF do evento</button><button class="btn-ghost" type="button" data-evrep="xlsx">Planilha Excel</button></div>' : ''}
-    ${list.length ? `<div class="dash-grid">
-      <div class="panel"><h3>Por empreendimento</h3>${barsHTML(groupDim(list, 'empreendimento'), total, { cls: 'royal', of: 'do evento' })}</div>
-      <div class="panel"><h3>Por categoria</h3>${barsHTML(groupDim(list, 'categoria'), total, { of: 'do evento' })}</div>
-      <div class="panel"><h3>Por mês</h3>${barsHTML(groupDim(list, 'mes'), total, { cls: 'white', of: 'do evento', limit: 12 })}</div>
-      <div class="panel"><h3>Fornecedores</h3>${barsHTML(groupDim(list, 'fornecedor'), total, { cls: 'white', of: 'do evento' })}</div>
+    ${ativos.length ? `<div class="fil-row"><span class="lbl">Mostrando só:</span>${ativos.map(([d, l]) => `<button type="button" class="fil-chip" data-efclr="${d}" title="Tirar este filtro"><span>${esc(l)}: ${esc(evValLabel(d, fil[d]))}</span><b aria-hidden="true">✕</b></button>`).join('')}<button type="button" class="fil-clear" data-efclr="*">Ver o evento inteiro</button></div>` : ''}
+    ${kpiHTML([[ativos.length ? 'Total do filtro' : 'Total gasto', brl(total), ativos.length ? `de ${brl(sum(base))} no evento` : '', 'main'], ['Notas', String(list.length)], ['Ticket médio', list.length ? brl(total / list.length) : '—'], ['A pagar', brl(sum(ap)), ap.length ? `${ap.length} em aberto` : 'tudo pago']])}
+    ${!sem && base.length ? '<div class="rep-row"><button class="btn-ghost" type="button" data-evrep="pdf">Relatório PDF do evento</button><button class="btn-ghost" type="button" data-evrep="xlsx">Planilha Excel</button></div>' : ''}
+    ${list.length ? `<p class="click-hint">Clique em qualquer item para ver as notas dele. Dá para combinar, por exemplo um empreendimento e uma categoria.</p>
+    <div class="dash-grid">
+      ${painel('empreendimento', 'Por empreendimento', { cls: 'royal' })}
+      ${painel('categoria', 'Por categoria', {})}
+      ${painel('mes', 'Por mês', { cls: 'white', limit: 12 })}
+      ${painel('fornecedor', 'Fornecedores', { cls: 'white' })}
     </div>` : ''}
-    <h3 class="sec-title">Notas</h3>
-    <div class="list">${list.length ? list.map(rowHTML).join('') + `<div class="list-foot"><span>Total</span><strong>${brl(total)}</strong></div>` : '<div class="empty"><h3>Nenhuma nota neste período</h3><p>Quando uma nota for lançada com este evento, ela aparece aqui. Troque o ano acima para ver outros períodos.</p></div>'}</div>`;
+    <h3 class="sec-title" id="evNotas">Notas${ativos.length ? ' · ' + esc(filtroTxt) : ''} (${list.length})</h3>
+    <div class="list">${list.length ? list.map(rowHTML).join('') + `<div class="list-foot"><span>Total${ativos.length ? ' do filtro' : ''}</span><strong>${brl(total)}</strong></div>` : '<div class="empty"><h3>Nenhuma nota neste período</h3><p>Quando uma nota for lançada com este evento, ela aparece aqui. Troque o ano acima para ver outros períodos.</p></div>'}</div>`;
 }
 
 /* ---------- aba Dashboard ---------- */
@@ -1928,10 +1969,10 @@ function renderDash() {
     ${kpiHTML([['Total gasto', brl(total), '', 'main'], ['Notas', String(list.length), list.length ? `ticket médio ${brl(total / list.length)}` : ''], ['A pagar', brl(sum(ap)), ap.length ? `${ap.length} ${ap.length === 1 ? 'nota' : 'notas'} em aberto` : 'tudo pago'], k4])}
     <div class="dash-grid">
       <div class="panel span2 evo"><h3>Saída por mês ${D.ano ? 'em ' + D.ano : '· últimos 12 meses'}</h3>${evoChart(f, cw)}</div>
-      <div class="panel"><h3>Por evento</h3>${barsHTML(groupDim(list, 'evento'), total, { limit: 8, of: 'do total', dim: D.evento ? '' : 'evento' })}</div>
-      <div class="panel"><h3>Por empreendimento</h3>${barsHTML(groupDim(list, 'empreendimento'), total, { limit: 6, cls: 'royal', of: 'do total', dim: D.empreendimento ? '' : 'empreendimento' })}</div>
-      <div class="panel"><h3>Por categoria</h3>${barsHTML(groupDim(list, 'categoria'), total, { limit: 6, of: 'do total', dim: D.categoria ? '' : 'categoria' })}</div>
-      <div class="panel"><h3>Maiores fornecedores</h3>${barsHTML(groupDim(list, 'fornecedor'), total, { limit: 6, cls: 'white', of: 'do total' })}</div>
+      <div class="panel"><h3>Por evento</h3>${barsHTML(groupDim(list, 'evento'), total, { limit: 8, expand: 'd-ev', of: 'do total', dim: D.evento ? '' : 'evento' })}</div>
+      <div class="panel"><h3>Por empreendimento</h3>${barsHTML(groupDim(list, 'empreendimento'), total, { limit: 6, expand: 'd-emp', cls: 'royal', of: 'do total', dim: D.empreendimento ? '' : 'empreendimento' })}</div>
+      <div class="panel"><h3>Por categoria</h3>${barsHTML(groupDim(list, 'categoria'), total, { limit: 6, expand: 'd-cat', of: 'do total', dim: D.categoria ? '' : 'categoria' })}</div>
+      <div class="panel"><h3>Maiores fornecedores</h3>${barsHTML(groupDim(list, 'fornecedor'), total, { limit: 6, expand: 'd-forn', cls: 'white', of: 'do total' })}</div>
     </div>
     <h3 class="sec-title">Maiores notas do recorte</h3>
     <div class="list">${list.length ? list.slice().sort((a, b) => (+b.valor || 0) - (+a.valor || 0)).slice(0, 6).map(rowHTML).join('') : '<div class="empty"><h3>Nenhuma nota nesse recorte</h3><p>Mude os filtros acima para ver outros períodos, eventos ou empreendimentos.</p></div>'}</div>`;
@@ -1978,7 +2019,7 @@ function renderRel() {
         <div class="rel-title">${esc(spec.titulo)}</div>
         <div class="rel-sub">${esc(filterLabel(spec.filtro))}</div>
         ${kpiHTML([['Total', brl(total), '', 'main'], ['Notas', String(list.length)], spec.dividir ? [cap(DIMS[spec.dividir].plural), String(gs.length)] : ['Ticket médio', list.length ? brl(total / list.length) : '—']])}
-        ${list.length ? barsHTML(gs, total, { limit: 14, of: 'do total', cls: spec.dividir === 'empreendimento' ? 'royal' : spec.dividir === 'mes' || spec.dividir === 'ano' ? 'white' : '' }) : '<p class="empty-mini">Nenhuma nota nesse recorte. Mude o período.</p>'}
+        ${list.length ? barsHTML(gs, total, { limit: 14, expand: 'r', of: 'do total', cls: spec.dividir === 'empreendimento' ? 'royal' : spec.dividir === 'mes' || spec.dividir === 'ano' ? 'white' : '' }) : '<p class="empty-mini">Nenhuma nota nesse recorte. Mude o período.</p>'}
         <div class="rep-row"><button class="btn-neon" type="button" data-relrep="pdf" ${list.length ? '' : 'disabled'}>Baixar PDF</button><button class="btn-ghost" type="button" data-relrep="xlsx" ${list.length ? '' : 'disabled'}>Baixar Excel</button></div>
       </div>
     </div>`;
@@ -1986,13 +2027,28 @@ function renderRel() {
 
 /* ---------- cliques e filtros das novas abas ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-tabgo],[data-ev],[data-evback],[data-evper],[data-evrep],[data-dm],[data-dfil],[data-dclear],[data-dashrep],[data-rdim],[data-relrep]');
+  const t = e.target.closest('[data-tab],[data-tabgo],[data-ev],[data-efil],[data-efclr],[data-evexp],[data-nfil],[data-nfclr],[data-evback],[data-evper],[data-evrep],[data-dm],[data-dfil],[data-dclear],[data-dashrep],[data-rdim],[data-relrep]');
   if (!t || t.disabled) return;
   const ds = t.dataset;
   if (ds.tab || ds.tabgo) { setTab(ds.tab || ds.tabgo); return; }
-  if ('evper' in ds) { S.evPer = ds.evper; renderEventos(); return; }
-  if ('evback' in ds) { S.evSel = null; renderEventos(); return; }
-  if (ds.ev) { S.evSel = ds.ev; renderEventos(); window.scrollTo({ top: 0 }); return; }
+  if ('evper' in ds) { S.evPer = ds.evper; S.evAll = {}; renderEventos(); return; }
+  if ('evback' in ds) { S.evSel = null; S.evFil = {}; S.evAll = {}; renderEventos(); return; }
+  if (ds.ev) { S.evSel = ds.ev; S.evFil = {}; S.evAll = {}; renderEventos(); window.scrollTo({ top: 0 }); return; }
+  if (ds.efil) {
+    const d = ds.efil, v = ds.val;
+    if (S.evFil[d] === v) delete S.evFil[d]; else S.evFil[d] = v;
+    S.evAll = {}; renderEventos();
+    const alvo = $('#evNotas'); if (alvo && S.evFil[d]) alvo.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    return;
+  }
+  if (ds.efclr) { if (ds.efclr === '*') S.evFil = {}; else delete S.evFil[ds.efclr]; renderEventos(); return; }
+  if (ds.evexp) { S.evAll[ds.evexp] = !S.evAll[ds.evexp]; render(); return; }
+  if (ds.nfil) {
+    const k = ds.nfil; S[k] = S[k] === ds.val ? '' : ds.val; renderList(); renderSummary();
+    if (S[k]) { const alvo = $('#listTitle'); alvo && alvo.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); }
+    return;
+  }
+  if (ds.nfclr) { if (ds.nfclr === '*') S.ev = S.emp = S.cat = S.forn = ''; else S[ds.nfclr] = ''; renderList(); renderSummary(); return; }
   if (ds.evrep) { runRep(ds.evrep === 'pdf' ? gerarPDF : gerarXLSX, { filtro: { periodo: S.evPer, evento: S.evSel } }); return; }
   if (ds.dm) {
     const [y, m] = ds.dm.split('-');
@@ -2052,7 +2108,7 @@ $('#btnSaveSet').addEventListener('click', async () => {
 /* ---------- eventos gerais ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-m],[data-id],[data-act],[data-rep]'); if (!t) return;
-  if (t.dataset.m) { S.month = t.dataset.m; S.emp = ''; S.ev = ''; lastTotal = null; render(); return; }
+  if (t.dataset.m) { S.month = t.dataset.m; S.emp = ''; S.ev = ''; S.cat = ''; S.forn = ''; S.evAll = {}; lastTotal = null; render(); return; }
   if (t.dataset.id) { openView(t.dataset.id); return; }
   const a = t.dataset.act, r = t.dataset.rep;
   if (a === 'add') openForm();
