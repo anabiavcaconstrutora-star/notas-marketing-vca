@@ -855,7 +855,7 @@ const SupaStore = {
 const S = {
   notes: [], cfg: { empreendimentos: [], categorias: DEFAULT_CATS.slice(), eventos: DEFAULT_EVENTOS.slice(), orcamentoMensal: 0 },
   month: todayKey(), q: '', emp: '', ev: '', cat: '', forn: '', loaded: false, canWrite: true, flashId: null,
-  tab: 'notas', evPer: todayKey().slice(0, 4), evSel: null, evFil: {}, evAll: {},
+  tab: 'notas', evPer: todayKey().slice(0, 4), evSel: null, evOrd: (() => { try { return localStorage.getItem('vca-ev-ordem') || 'az'; } catch { return 'az'; } })(), evFil: {}, evAll: {},
   dash: { ano: todayKey().slice(0, 4), mes: '', evento: '', empreendimento: '', categoria: '' },
   rel: { dividir: 'evento', periodo: todayKey().slice(0, 4), item: '' }
 };
@@ -875,18 +875,20 @@ const allEmps = () => {
   for (const e of [...(S.cfg.empreendimentos || []), ...S.notes.map(n => n.empreendimento)]) {
     const t = (e || '').trim(); if (t && !seen.has(norm(t))) seen.set(norm(t), t);
   }
-  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return [...seen.values()].sort(alfa);
 };
+// Ordem alfabética (ignora acento e maiúscula); "Outros" fica sempre por último
+const alfa = (a, b) => (/^outros?$/i.test(norm(a)) - /^outros?$/i.test(norm(b))) || a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true });
 const allCats = () => {
   const c = (S.cfg.categorias && S.cfg.categorias.length ? S.cfg.categorias : DEFAULT_CATS).slice();
   for (const n of S.notes) if (n.categoria && !c.includes(n.categoria)) c.push(n.categoria);
-  return c;
+  return c.sort(alfa);
 };
 
 const allEvs = () => {
   const c = (S.cfg.eventos && S.cfg.eventos.length ? S.cfg.eventos : DEFAULT_EVENTOS).slice();
   for (const n of S.notes) if (n.evento && !c.some(x => norm(x) === norm(n.evento))) c.push(n.evento);
-  return c;
+  return c.sort(alfa);
 };
 
 function render() {
@@ -1864,13 +1866,13 @@ function renderEventos() {
   const base = applyFilter({ periodo: per }); const total = sum(base);
   const gs = new Map(groupDim(base, 'evento').map(g => [g.id, g]));
   const cards = allEvs().map(name => { const g = gs.get(norm(name)); return { name, key: name, total: g ? g.total : 0, n: g ? g.n : 0 }; });
-  cards.sort((a, b) => b.total - a.total);
+  if (S.evOrd === 'valor') cards.sort((a, b) => b.total - a.total || alfa(a.name, b.name)); else cards.sort((a, b) => alfa(a.name, b.name));
   const sem = gs.get('');
   if (sem) cards.push({ name: 'Sem evento', key: '__sem__', total: sem.total, n: sem.n, sem: true });
   const max = Math.max(1, ...cards.map(c => c.total));
   const withSpend = cards.filter(c => c.n && !c.sem).length;
   box.innerHTML = `
-    <div class="view-head"><div><h2>Eventos</h2><p>${esc(periodLabel(per))} · ${withSpend} ${withSpend === 1 ? 'evento' : 'eventos'} com gastos · ${brl(total)} no total</p></div>${periodChips(per, 'data-evper')}</div>
+    <div class="view-head"><div><h2>Eventos</h2><p>${esc(periodLabel(per))} · ${withSpend} ${withSpend === 1 ? 'evento' : 'eventos'} com gastos · ${brl(total)} no total</p></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div class="chips"><span class="lbl" style="align-self:center;font-size:12.5px;color:var(--muted);font-weight:600;margin-right:2px">Ordem:</span><button type="button" class="chip${S.evOrd !== 'valor' ? ' on' : ''}" data-evord="az">A a Z</button><button type="button" class="chip${S.evOrd === 'valor' ? ' on' : ''}" data-evord="valor">Maior gasto</button></div>${periodChips(per, 'data-evper')}</div></div>
     <div class="ev-grid">${cards.map(c => `<button type="button" class="ev-card${c.n ? '' : ' zero'}${c.sem ? ' sem' : ''}" data-ev="${esc(c.key)}">
       <span class="ev-name">${esc(c.name)}</span>
       <span class="ev-total">${c.n ? brl(c.total) : 'Sem gastos'}</span>
@@ -2027,10 +2029,11 @@ function renderRel() {
 
 /* ---------- cliques e filtros das novas abas ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-tabgo],[data-ev],[data-efil],[data-efclr],[data-evexp],[data-nfil],[data-nfclr],[data-evback],[data-evper],[data-evrep],[data-dm],[data-dfil],[data-dclear],[data-dashrep],[data-rdim],[data-relrep]');
+  const t = e.target.closest('[data-tab],[data-tabgo],[data-ev],[data-evord],[data-efil],[data-efclr],[data-evexp],[data-nfil],[data-nfclr],[data-evback],[data-evper],[data-evrep],[data-dm],[data-dfil],[data-dclear],[data-dashrep],[data-rdim],[data-relrep]');
   if (!t || t.disabled) return;
   const ds = t.dataset;
   if (ds.tab || ds.tabgo) { setTab(ds.tab || ds.tabgo); return; }
+  if (ds.evord) { S.evOrd = ds.evord; try { localStorage.setItem('vca-ev-ordem', ds.evord); } catch {} renderEventos(); return; }
   if ('evper' in ds) { S.evPer = ds.evper; S.evAll = {}; renderEventos(); return; }
   if ('evback' in ds) { S.evSel = null; S.evFil = {}; S.evAll = {}; renderEventos(); return; }
   if (ds.ev) { S.evSel = ds.ev; S.evFil = {}; S.evAll = {}; renderEventos(); window.scrollTo({ top: 0 }); return; }
