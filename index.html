@@ -404,6 +404,10 @@ textarea.in{width:100%;min-height:110px;resize:vertical;background:var(--bg);lin
 .rel-prev .kpi-v{font-size:17px}
 .rel-prev .kpi.main .kpi-v{font-size:19px}
 .rel-prev .rep-row{margin:18px 0 0}
+.ev-search{position:relative;max-width:380px;margin:0 0 14px}
+.ev-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none}
+.ev-search .in{width:100%;padding-left:38px}
+#evNada{margin:0 0 14px}
 .tag.ev{background:var(--neon-soft);border-color:rgba(51,242,90,.35);color:var(--neon)}
 @media (max-width:900px){
   .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1907,13 +1911,22 @@ function renderEventos() {
   const withSpend = cards.filter(c => c.n && !c.sem).length;
   box.innerHTML = `
     <div class="view-head"><div><h2>Eventos</h2><p>${esc(periodLabel(per))} · ${withSpend} ${withSpend === 1 ? 'evento' : 'eventos'} com gastos · ${brl(total)} no total</p></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div class="chips"><span class="lbl" style="align-self:center;font-size:12.5px;color:var(--muted);font-weight:600;margin-right:2px">Ordem:</span><button type="button" class="chip${S.evOrd !== 'valor' ? ' on' : ''}" data-evord="az">A a Z</button><button type="button" class="chip${S.evOrd === 'valor' ? ' on' : ''}" data-evord="valor">Maior gasto</button></div>${periodChips(per, 'data-evper')}</div></div>
-    <div class="ev-grid">${cards.map(c => `<button type="button" class="ev-card${c.n ? '' : ' zero'}${c.sem ? ' sem' : ''}" data-ev="${esc(c.key)}">
+    <div class="ev-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="evBusca" class="in" type="search" placeholder="Buscar evento pelo nome" aria-label="Buscar evento" value="${esc(S.evQ || '')}" autocomplete="off"></div>
+    <p class="empty-mini" id="evNada" hidden>Nenhum evento com esse nome.</p>
+    <div class="ev-grid">${cards.map(c => `<button type="button" class="ev-card${c.n ? '' : ' zero'}${c.sem ? ' sem' : ''}" data-ev="${esc(c.key)}" data-nome="${esc(norm(c.name))}"${S.evQ && !norm(c.name).includes(norm(S.evQ)) ? ' hidden' : ''}>
       <span class="ev-name">${esc(c.name)}</span>
       <span class="ev-total">${c.n ? brl(c.total) : 'Sem gastos'}</span>
       <span class="ev-meta">${c.n ? `${c.n} ${c.n === 1 ? 'nota' : 'notas'} · ${total ? Math.round(c.total / total * 100) : 0}% do período` : 'Nenhuma nota no período'}</span>
       <span class="bar-track"><i style="width:${c.n ? Math.max(3, c.total / max * 100).toFixed(1) : 0}%"></i></span>
     </button>`).join('')}</div>`;
+  filtraEventos();
 }
+function filtraEventos() {
+  const q = norm(S.evQ || ''); let vis = 0;
+  $$('#vEventos .ev-card').forEach(c => { const ok = !q || (c.dataset.nome || '').includes(q); c.hidden = !ok; if (ok) vis++; });
+  const nada = $('#evNada'); if (nada) nada.hidden = vis > 0;
+}
+document.addEventListener('input', e => { if (e.target.id === 'evBusca') { S.evQ = e.target.value; filtraEventos(); } });
 const EV_DIMS = [['empreendimento', 'Empreendimento'], ['categoria', 'Categoria'], ['mes', 'Mês'], ['fornecedor', 'Fornecedor']];
 function evMatch(n, dim, val) {
   if (dim === 'mes') return n.mesRef === val;
