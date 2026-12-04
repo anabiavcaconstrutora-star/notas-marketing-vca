@@ -171,8 +171,17 @@ button{cursor:pointer}
 .tools .in[type=search]{flex:1 1 180px;max-width:300px}
 .tools select.in{flex:0 1 190px}
 .list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
-.row{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,auto) 78px 128px;align-items:center;gap:14px;width:100%;padding:13px 16px;background:transparent;border:0;border-top:1px solid var(--line);text-align:left;color:inherit}
-.row:first-child{border-top:0}
+.row{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,auto) 78px 128px;align-items:center;gap:14px;width:100%;padding:13px 16px;background:transparent;border:0;text-align:left;color:inherit}
+.row-wrap{display:flex;align-items:stretch;border-top:1px solid var(--line)}
+.row-wrap:first-child{border-top:0}
+.row-wrap .row{flex:1;min-width:0}
+.row-del + .row{padding-left:4px}
+.row-del{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:34px;padding:0 0 0 10px;background:transparent;border:0;color:var(--muted);opacity:.55;font-size:12px;font-weight:800;white-space:nowrap;transition:opacity .15s,color .15s}
+.row-del svg{width:15px;height:15px;flex:none}
+.row-wrap:hover .row-del{opacity:1}
+.row-del:hover,.row-del:focus-visible{color:var(--danger);opacity:1}
+.row-del.armed{opacity:1;color:var(--white);background:var(--danger);align-self:center;padding:9px 10px;margin:0 0 0 8px;border-radius:9px}
+.row-wrap:hover{background:var(--surface-2)}
 .row:hover{background:var(--surface-2)}
 .row.flash{animation:flash 2.2s ease}
 @keyframes flash{0%,30%{background:var(--neon-soft);box-shadow:inset 3px 0 0 var(--neon)}100%{background:transparent;box-shadow:inset 3px 0 0 transparent}}
@@ -443,6 +452,7 @@ textarea.in{width:100%;min-height:110px;resize:vertical;background:var(--bg);lin
   .tools .in[type=search]{max-width:none}
   .row{grid-template-columns:48px minmax(0,1fr) auto;grid-template-areas:"d m v" "d t s";gap:6px 12px;padding:13px 14px}
   .r-date{grid-area:d;align-self:start}
+  .row-del:not(.armed){align-self:flex-start;padding-top:17px}
   .r-main{grid-area:m}
   .r-val{grid-area:v}
   .r-tags{grid-area:t;justify-content:flex-start}
@@ -933,14 +943,38 @@ const CLIP = '<svg class="clip" viewBox="0 0 24 24" fill="none" stroke="currentC
 function rowHTML(n) {
   const d = n.dataEmissao && validISO(n.dataEmissao) ? n.dataEmissao.split('-') : null;
   const sub = [n.descricao, n.numero ? 'NF ' + n.numero : ''].filter(Boolean).join(' · ') || (n.categoria || '');
-  return `<button type="button" class="row${n.id === S.flashId ? ' flash' : ''}" data-id="${esc(n.id)}">
+  const del = S.canWrite ? `<button type="button" class="row-del" data-rdel="${esc(n.id)}" title="Excluir esta nota" aria-label="Excluir nota de ${esc(n.fornecedor || 'sem fornecedor')}">${TRASH}</button>` : '';
+  return `<div class="row-wrap">${del}<button type="button" class="row${n.id === S.flashId ? ' flash' : ''}" data-id="${esc(n.id)}">
       <span class="r-date">${d ? `<b>${d[2]}</b>${MES_CURTO[+d[1] - 1]}` : '<b>—</b>s/ data'}</span>
       <span class="r-main"><b>${esc(n.fornecedor || n.empreendimento || 'Sem fornecedor')}</b><small>${esc(sub)}</small></span>
       <span class="r-tags">${n.evento ? `<span class="tag ev">${esc(n.evento)}</span>` : ''}${n.empreendimento ? `<span class="tag emp">${esc(n.empreendimento)}</span>` : ''}${n.categoria ? `<span class="tag">${esc(n.categoria)}</span>` : ''}</span>
       <span class="pill ${n.status === 'a_pagar' ? 'a_pagar' : 'pago'}">${n.status === 'a_pagar' ? 'A pagar' : 'Pago'}</span>
       <span class="r-val">${n.arquivo ? CLIP : ''}${brl(n.valor)}</span>
-    </button>`;
+    </button></div>`;
 }
+const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
+// Lixeira da lista: 1º clique pede confirmação, 2º exclui
+let rowDelTimer = null;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-rdel]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!b.classList.contains('armed')) {
+    $$('.row-del.armed').forEach(x => { x.classList.remove('armed'); x.innerHTML = TRASH; });
+    clearTimeout(rowDelTimer);
+    b.classList.add('armed'); b.innerHTML = TRASH + 'Excluir?'; b.title = 'Clique de novo para excluir';
+    rowDelTimer = setTimeout(() => { b.classList.remove('armed'); b.innerHTML = TRASH; b.title = 'Excluir esta nota'; }, 4000);
+    return;
+  }
+  clearTimeout(rowDelTimer);
+  const n = S.notes.find(x => x.id === b.dataset.rdel); if (!n) return;
+  b.disabled = true;
+  try {
+    await store.deleteNote(n.id);
+    if (n.arquivo) store.deleteFile(n.arquivo);
+    render();
+    toast(`Nota excluída · ${brl(n.valor)} saiu de ${monthName(n.mesRef)}`);
+  } catch (err) { b.disabled = false; toast('Não consegui excluir: ' + esc((err && err.message) || 'tente de novo'), 'err'); }
+});
 
 function renderList() {
   const nm = monthName(S.month);
