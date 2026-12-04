@@ -297,6 +297,20 @@ textarea.in{width:100%;min-height:110px;resize:vertical;background:var(--bg);lin
 .toast{pointer-events:auto;background:#eef6f0;color:#06110a;font-weight:700;font-size:14px;border-radius:12px;padding:11px 16px;box-shadow:0 12px 40px -10px rgba(0,0,0,.7);display:flex;gap:10px;align-items:center;animation:tin .25s ease}
 .toast.err{background:var(--danger);color:var(--white)}
 .toast b{color:#0b7a2a}
+.toast .undo{background:none;border:0;color:#0b7a2a;font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:0 0 0 4px}
+.row-move{flex:none;display:flex;align-items:center;gap:6px;padding:0 14px 0 6px;background:transparent;border:0;color:var(--muted);font-size:12.5px;font-weight:700;white-space:nowrap;opacity:.75;transition:opacity .15s,color .15s}
+.row-move svg{width:15px;height:15px;flex:none}
+.row-wrap:hover .row-move{opacity:1}
+.row-move:hover,.row-move:focus-visible{color:var(--neon);opacity:1}
+.mv-info{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.mv-info b{color:var(--fg)}
+.mv-list{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,460px);overflow:auto;margin-top:12px;padding-right:2px}
+.mv-item{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--bg);border:1px solid var(--line-2);border-radius:10px;padding:11px 13px;font-size:14px;font-weight:700;color:var(--fg)}
+.mv-item:hover{border-color:var(--neon);color:var(--neon)}
+.mv-item small{font-size:12px;font-weight:600;color:var(--muted)}
+.mv-item[disabled]{opacity:.5;cursor:default;border-style:dashed}
+.mv-item[disabled]:hover{border-color:var(--line-2);color:var(--fg)}
+.mv-item.novo{border-style:dashed;color:var(--neon)}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
 
 .banner{border:1px solid rgba(74,109,255,.4);background:var(--royal-soft);border-radius:12px;padding:12px 14px;font-size:13.5px;margin-bottom:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -457,6 +471,8 @@ textarea.in{width:100%;min-height:110px;resize:vertical;background:var(--bg);lin
   .row{grid-template-columns:48px minmax(0,1fr) auto;grid-template-areas:"d m v" "d t s";gap:6px 12px;padding:13px 14px}
   .r-date{grid-area:d;align-self:start}
   .row-del:not(.armed){align-self:flex-start;padding-top:17px}
+  .row-move{align-self:flex-start;padding:16px 12px 0 2px}
+  .row-move span{display:none}
   .r-main{grid-area:m}
   .r-val{grid-area:v}
   .r-tags{grid-area:t;justify-content:flex-start}
@@ -468,6 +484,80 @@ textarea.in{width:100%;min-height:110px;resize:vertical;background:var(--bg);lin
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
+}
+
+/* ===== Aparência v2: mais limpa e separada ===== */
+.months{gap:6px;padding-block:2px 14px;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.m-chip{min-width:0;padding:8px 14px;border-radius:11px;gap:1px}
+.m-chip b{font-size:13.5px}
+.m-chip span{font-size:11.5px}
+.list-head{flex-direction:column;align-items:stretch;gap:14px;margin-bottom:14px}
+.tools{flex:none;width:100%;justify-content:flex-start}
+.tools .in[type=search]{flex:1 1 240px;max-width:none}
+.tools select.in{flex:0 1 230px}
+.list{border-radius:16px}
+.row{grid-template-columns:50px minmax(0,1fr) auto auto;gap:18px;padding:15px 8px 15px 20px}
+.row:hover{background:transparent}
+.row-wrap:hover{background:var(--surface-2)}
+.r-date{font-size:12px}
+.r-date b{font-size:16px}
+.r-main b{font-size:14.5px}
+.r-meta{display:block;margin-top:4px;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-meta em{font-style:normal;font-weight:700;color:var(--neon)}
+.r-meta em.sem{color:var(--warn)}
+.r-meta i{font-style:normal;margin:0 7px;opacity:.5}
+.r-val{font-size:15px}
+.r-acts{flex:none;display:flex;align-items:center;gap:2px;padding:0 12px 0 0}
+.r-acts .act{display:inline-flex;align-items:center;gap:6px;min-width:0;margin:0;padding:7px 9px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:12.5px;font-weight:700;white-space:nowrap;opacity:1;align-self:center}
+.r-acts .act svg{width:15px;height:15px;flex:none}
+.r-acts .act:hover,.r-acts .act:focus-visible{background:var(--line);color:var(--fg)}
+.r-acts .row-del:hover{color:var(--danger)}
+.r-acts .row-del.armed{background:var(--danger);color:var(--white);padding:7px 10px}
+@media (hover:hover){.r-acts{opacity:.45;transition:opacity .15s}.row-wrap:hover .r-acts,.r-acts:focus-within{opacity:1}}
+.list-foot{padding:16px 20px}
+
+.ev-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:16px}
+.ev-kpis>div{background:var(--surface);padding:16px 20px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ev-kpis span{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ev-kpis b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.ev-kpis b.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;padding-top:3px}
+.ev-alert{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin-bottom:16px;padding:12px 18px;border:1px solid rgba(255,176,32,.35);border-radius:12px;background:var(--warn-soft);color:#ffd27a;font-size:14px;text-align:left}
+.ev-alert b{color:var(--warn)}
+.ev-alert>span:last-child{white-space:nowrap;font-weight:700}
+.ev-alert:hover{border-color:var(--warn)}
+.ev-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.ev-tools .ev-search{flex:1 1 260px;max-width:420px;margin:0}
+.seg2{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line-2);border-radius:11px;background:var(--surface)}
+.seg2 button{background:none;border:0;border-radius:8px;padding:7px 13px;font-size:13px;font-weight:700;color:var(--muted)}
+.seg2 button.on{background:var(--surface-2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line-2)}
+.ev-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 24px 10px}
+.ev-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 16px;padding:14px 0 12px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;text-align:left;min-width:0}
+.ev-row .nm{font-size:13.5px;font-weight:700;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-row .vl{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev-row .mt,.ev-row .pc{font-size:12px;color:var(--muted)}
+.ev-row .pc{text-align:right;font-variant-numeric:tabular-nums}
+.ev-row .br{grid-column:1/-1;height:3px;margin-top:8px;border-radius:3px;background:var(--line);overflow:hidden}
+.ev-row .br i{display:block;height:100%;background:var(--neon);border-radius:3px}
+.ev-row:hover .nm{color:var(--neon)}
+.ev-row.zero .nm{color:var(--muted);font-weight:600}
+.ev-row.zero .vl{color:var(--muted)}
+.ev-more{display:block;margin:16px auto 12px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px}
+.ev-more:hover{color:var(--fg)}
+.ev-list.zero{background:transparent;border-style:dashed}
+#evNada{margin:14px 0}
+@media (max-width:900px){.ev-list{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .row{grid-template-columns:42px minmax(0,1fr) auto;grid-template-areas:"d m v" "d m s";gap:4px 12px;padding:14px 4px 14px 14px}
+  .r-meta{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .r-acts{flex-direction:column;justify-content:center;gap:0;padding:0 6px 0 0}
+  .r-acts .act span{display:none}
+  .r-acts .act{padding:8px}
+  .tools select.in{flex:1 1 140px}
+  .ev-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ev-kpis>div:last-child{grid-column:1/-1}
+  .ev-kpis b{font-size:17px}
+  .ev-list{padding:2px 16px 8px}
+  .ev-tools .ev-search{max-width:none}
 }
 </style>
 
@@ -639,6 +729,21 @@ textarea.in{width:100%;min-height:110px;resize:vertical;background:var(--bg);lin
   </div>
 </div>
 
+<!-- Transferir nota -->
+<div class="overlay" id="mMove" hidden>
+  <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="mMoveTitle">
+    <div class="sheet-head">
+      <h3 id="mMoveTitle">Transferir nota</h3>
+      <button class="icon-btn" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <p class="mv-info" id="mvInfo"></p>
+      <div class="ev-search" style="max-width:none;margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="mvBusca" class="in" type="search" placeholder="Buscar o evento de destino" aria-label="Buscar evento de destino" autocomplete="off"></div>
+      <div class="mv-list" id="mvLista"></div>
+    </div>
+  </div>
+</div>
+
 <!-- Ajustes -->
 <div class="overlay" id="mSet" hidden>
   <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="mSetTitle">
@@ -771,7 +876,7 @@ function toast(msg, kind = '') {
   el.className = 'toast ' + kind;
   el.innerHTML = msg;
   $('#toasts').appendChild(el);
-  setTimeout(() => el.remove(), kind === 'err' ? 6000 : 3800);
+  setTimeout(() => el.remove(), kind === 'err' || /data-undo/.test(msg) ? 7000 : 3800);
 }
 
 /* ---------- armazenamento: Supabase (equipe) ---------- */
@@ -946,16 +1051,67 @@ function filtered() {
 const CLIP = '<svg class="clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>';
 function rowHTML(n) {
   const d = n.dataEmissao && validISO(n.dataEmissao) ? n.dataEmissao.split('-') : null;
-  const sub = [n.descricao, n.numero ? 'NF ' + n.numero : ''].filter(Boolean).join(' · ') || (n.categoria || '');
-  const del = S.canWrite ? `<button type="button" class="row-del" data-rdel="${esc(n.id)}" title="Excluir esta nota" aria-label="Excluir nota de ${esc(n.fornecedor || 'sem fornecedor')}">${TRASH}</button>` : '';
-  return `<div class="row-wrap">${del}<button type="button" class="row${n.id === S.flashId ? ' flash' : ''}" data-id="${esc(n.id)}">
+  const meta = [n.evento ? `<em>${esc(n.evento)}</em>` : '<em class="sem">Sem evento</em>', n.empreendimento ? esc(n.empreendimento) : '', n.categoria ? esc(n.categoria) : ''].filter(Boolean).join('<i>·</i>');
+  const dica = [n.descricao, n.numero ? 'NF ' + n.numero : ''].filter(Boolean).join(' · ');
+  const acts = S.canWrite ? `<div class="r-acts"><button type="button" class="act row-move" data-rmove="${esc(n.id)}" title="Transferir para outro evento">${MOVE}<span>Transferir</span></button><button type="button" class="act row-del" data-rdel="${esc(n.id)}" title="Excluir esta nota" aria-label="Excluir nota de ${esc(n.fornecedor || 'sem fornecedor')}">${TRASH}</button></div>` : '';
+  return `<div class="row-wrap"><button type="button" class="row${n.id === S.flashId ? ' flash' : ''}" data-id="${esc(n.id)}"${dica ? ` title="${esc(dica)}"` : ''}>
       <span class="r-date">${d ? `<b>${d[2]}</b>${MES_CURTO[+d[1] - 1]}` : '<b>—</b>s/ data'}</span>
-      <span class="r-main"><b>${esc(n.fornecedor || n.empreendimento || 'Sem fornecedor')}</b><small>${esc(sub)}</small></span>
-      <span class="r-tags">${n.evento ? `<span class="tag ev">${esc(n.evento)}</span>` : ''}${n.empreendimento ? `<span class="tag emp">${esc(n.empreendimento)}</span>` : ''}${n.categoria ? `<span class="tag">${esc(n.categoria)}</span>` : ''}</span>
-      <span class="pill ${n.status === 'a_pagar' ? 'a_pagar' : 'pago'}">${n.status === 'a_pagar' ? 'A pagar' : 'Pago'}</span>
+      <span class="r-main"><b>${esc(n.fornecedor || n.empreendimento || 'Sem fornecedor')}</b><span class="r-meta">${meta}</span></span>
+      ${n.status === 'a_pagar' ? '<span class="pill a_pagar">A pagar</span>' : '<span></span>'}
       <span class="r-val">${n.arquivo ? CLIP : ''}${brl(n.valor)}</span>
-    </button></div>`;
+    </button>${acts}</div>`;
 }
+const MOVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>';
+// Transferir nota para outro evento
+let movendo = null, ultimaTransf = null;
+function listaMove() {
+  const n = movendo; if (!n) return;
+  const q = norm($('#mvBusca').value);
+  const evs = allEvs().filter(e => !q || norm(e).includes(q));
+  const exato = q && allEvs().some(e => norm(e) === q);
+  let h = evs.map(e => {
+    const atual = norm(e) === norm(n.evento);
+    return `<button type="button" class="mv-item" data-mvev="${esc(e)}"${atual ? ' disabled' : ''}><span>${esc(e)}</span>${atual ? '<small>evento atual</small>' : ''}</button>`;
+  }).join('');
+  if (q && !exato) h += `<button type="button" class="mv-item novo" data-mvnovo="${esc($('#mvBusca').value.trim().toUpperCase())}">+ Criar o evento "${esc($('#mvBusca').value.trim().toUpperCase())}" e transferir</button>`;
+  $('#mvLista').innerHTML = h || '<p class="empty-mini">Nenhum evento encontrado.</p>';
+}
+function abrirMove(id) {
+  const n = S.notes.find(x => x.id === id); if (!n) return;
+  movendo = n;
+  $('#mvInfo').innerHTML = `<b>${esc(n.fornecedor || 'Sem fornecedor')}</b> · ${brl(n.valor)}<br>Está em: <b>${esc(n.evento || 'Sem evento')}</b>. Para onde vai?`;
+  $('#mvBusca').value = '';
+  listaMove(); showModal('mMove');
+  setTimeout(() => $('#mvBusca').focus(), 40);
+}
+async function transferir(n, destino, novo) {
+  try {
+    if (novo && !allEvs().some(e => norm(e) === norm(destino))) {
+      const cfg = { ...S.cfg, eventos: [...(S.cfg.eventos || []), destino] };
+      await store.saveConfig(cfg); S.cfg = { ...S.cfg, ...cfg };
+    }
+    const antes = n.evento || '';
+    await store.saveNote({ ...n, evento: destino, atualizadoEm: new Date().toISOString() });
+    ultimaTransf = { id: n.id, antes };
+    hideModal('mMove'); render();
+    toast(`Nota transferida para <b>${esc(destino || 'Sem evento')}</b> <button type="button" class="undo" data-undomove>Desfazer</button>`);
+  } catch (e) { toast('Não consegui transferir: ' + esc((e && e.message) || 'tente de novo'), 'err'); }
+}
+document.addEventListener('input', e => { if (e.target.id === 'mvBusca') listaMove(); });
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'mvBusca' && e.key === 'Enter') { const b = $('#mvLista .mv-item:not([disabled])'); if (b) { e.preventDefault(); b.click(); } }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-rmove],[data-mvev],[data-mvnovo],[data-undomove]'); if (!t || t.disabled) return;
+  if (t.dataset.rmove) { e.stopPropagation(); abrirMove(t.dataset.rmove); return; }
+  if (t.dataset.mvev && movendo) { transferir(movendo, t.dataset.mvev, false); return; }
+  if (t.dataset.mvnovo && movendo) { transferir(movendo, t.dataset.mvnovo, true); return; }
+  if ('undomove' in t.dataset && ultimaTransf) {
+    const n = S.notes.find(x => x.id === ultimaTransf.id); const antes = ultimaTransf.antes; ultimaTransf = null;
+    t.closest('.toast') && t.closest('.toast').remove();
+    if (n) store.saveNote({ ...n, evento: antes, atualizadoEm: new Date().toISOString() }).then(() => { render(); toast('Transferência desfeita'); }).catch(() => toast('Não consegui desfazer.', 'err'));
+  }
+});
 const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
 // Lixeira da lista: 1º clique pede confirmação, 2º exclui
 let rowDelTimer = null;
@@ -1903,30 +2059,45 @@ function renderEventos() {
   if (S.evSel !== null) return renderEventoDetalhe(box, per);
   const base = applyFilter({ periodo: per }); const total = sum(base);
   const gs = new Map(groupDim(base, 'evento').map(g => [g.id, g]));
-  const cards = allEvs().map(name => { const g = gs.get(norm(name)); return { name, key: name, total: g ? g.total : 0, n: g ? g.n : 0 }; });
-  if (S.evOrd === 'valor') cards.sort((a, b) => b.total - a.total || alfa(a.name, b.name)); else cards.sort((a, b) => alfa(a.name, b.name));
+  const todos = allEvs().map(name => { const g = gs.get(norm(name)); return { name, total: g ? g.total : 0, n: g ? g.n : 0 }; });
+  const ordem = S.evOrd === 'valor' ? (a, b) => b.total - a.total || alfa(a.name, b.name) : (a, b) => alfa(a.name, b.name);
+  const ativos = todos.filter(c => c.n).sort(ordem);
+  const parados = todos.filter(c => !c.n).sort((a, b) => alfa(a.name, b.name));
   const sem = gs.get('');
-  if (sem) cards.push({ name: 'Sem evento', key: '__sem__', total: sem.total, n: sem.n, sem: true });
-  const max = Math.max(1, ...cards.map(c => c.total));
-  const withSpend = cards.filter(c => c.n && !c.sem).length;
+  const max = Math.max(1, ...ativos.map(c => c.total));
+  const maior = ativos.slice().sort((a, b) => b.total - a.total)[0];
+  const linha = c => `<button type="button" class="ev-row${c.n ? '' : ' zero'}" data-ev="${esc(c.name)}" data-nome="${esc(norm(c.name))}">
+      <span class="nm">${esc(c.name)}</span><span class="vl">${c.n ? brl(c.total) : '—'}</span>
+      <span class="mt">${c.n ? `${c.n} ${c.n === 1 ? 'nota' : 'notas'}` : 'Sem gastos no período'}</span><span class="pc">${c.n && total ? (c.total / total * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : ''}</span>
+      ${c.n ? `<span class="br"><i style="width:${Math.max(1.5, c.total / max * 100).toFixed(1)}%"></i></span>` : ''}
+    </button>`;
   box.innerHTML = `
-    <div class="view-head"><div><h2>Eventos</h2><p>${esc(periodLabel(per))} · ${withSpend} ${withSpend === 1 ? 'evento' : 'eventos'} com gastos · ${brl(total)} no total</p></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div class="chips"><span class="lbl" style="align-self:center;font-size:12.5px;color:var(--muted);font-weight:600;margin-right:2px">Ordem:</span><button type="button" class="chip${S.evOrd !== 'valor' ? ' on' : ''}" data-evord="az">A a Z</button><button type="button" class="chip${S.evOrd === 'valor' ? ' on' : ''}" data-evord="valor">Maior gasto</button></div>${periodChips(per, 'data-evper')}</div></div>
-    <div class="ev-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="evBusca" class="in" type="search" placeholder="Buscar evento pelo nome" aria-label="Buscar evento" value="${esc(S.evQ || '')}" autocomplete="off"></div>
+    <div class="view-head"><div><h2>Eventos</h2><p>${esc(periodLabel(per))}</p></div>${periodChips(per, 'data-evper')}</div>
+    <div class="ev-kpis">
+      <div><span>Total no período</span><b>${brl(total)}</b></div>
+      <div><span>Eventos com gastos</span><b>${ativos.length}</b></div>
+      <div><span>Maior evento</span><b class="ell">${maior ? esc(maior.name) : '—'}</b></div>
+    </div>
+    ${sem ? `<button type="button" class="ev-alert" data-ev="__sem__"><span><b>${sem.n} ${sem.n === 1 ? 'nota está' : 'notas estão'} sem evento</b> · ${brl(sem.total)}</span><span>Organizar →</span></button>` : ''}
+    <div class="ev-tools">
+      <div class="ev-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="evBusca" class="in" type="search" placeholder="Buscar evento" aria-label="Buscar evento" value="${esc(S.evQ || '')}" autocomplete="off"></div>
+      <div class="seg2" role="group" aria-label="Ordem"><button type="button" class="${S.evOrd !== 'valor' ? 'on' : ''}" data-evord="az">A a Z</button><button type="button" class="${S.evOrd === 'valor' ? 'on' : ''}" data-evord="valor">Maior gasto</button></div>
+    </div>
+    <div class="ev-list" id="evAtivos">${ativos.map(linha).join('') || '<p class="empty-mini" style="padding:18px 0">Nenhum gasto neste período.</p>'}</div>
     <p class="empty-mini" id="evNada" hidden>Nenhum evento com esse nome.</p>
-    <div class="ev-grid">${cards.map(c => `<button type="button" class="ev-card${c.n ? '' : ' zero'}${c.sem ? ' sem' : ''}" data-ev="${esc(c.key)}" data-nome="${esc(norm(c.name))}"${S.evQ && !norm(c.name).includes(norm(S.evQ)) ? ' hidden' : ''}>
-      <span class="ev-name">${esc(c.name)}</span>
-      <span class="ev-total">${c.n ? brl(c.total) : 'Sem gastos'}</span>
-      <span class="ev-meta">${c.n ? `${c.n} ${c.n === 1 ? 'nota' : 'notas'} · ${total ? Math.round(c.total / total * 100) : 0}% do período` : 'Nenhuma nota no período'}</span>
-      <span class="bar-track"><i style="width:${c.n ? Math.max(3, c.total / max * 100).toFixed(1) : 0}%"></i></span>
-    </button>`).join('')}</div>`;
+    ${parados.length ? `<button type="button" class="ev-more" data-evzero>${S.evZero ? 'Esconder' : 'Mostrar'} eventos sem gastos neste período (${parados.length})</button>
+    <div class="ev-list zero" id="evParados"${S.evZero ? '' : ' hidden'}>${parados.map(linha).join('')}</div>` : ''}`;
   filtraEventos();
 }
 function filtraEventos() {
   const q = norm(S.evQ || ''); let vis = 0;
-  $$('#vEventos .ev-card').forEach(c => { const ok = !q || (c.dataset.nome || '').includes(q); c.hidden = !ok; if (ok) vis++; });
+  $$('#vEventos .ev-row').forEach(c => { const ok = !q || (c.dataset.nome || '').includes(q); c.hidden = !ok; if (ok) vis++; });
+  const par = $('#evParados'); if (par) par.hidden = !(S.evZero || (q && $$('#evParados .ev-row:not([hidden])').length));
+  const atv = $('#evAtivos'); if (atv) atv.hidden = !!q && !$$('#evAtivos .ev-row:not([hidden])').length;
   const nada = $('#evNada'); if (nada) nada.hidden = vis > 0;
 }
 document.addEventListener('input', e => { if (e.target.id === 'evBusca') { S.evQ = e.target.value; filtraEventos(); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-evzero]')) { S.evZero = !S.evZero; renderEventos(); } });
 const EV_DIMS = [['empreendimento', 'Empreendimento'], ['categoria', 'Categoria'], ['mes', 'Mês'], ['fornecedor', 'Fornecedor']];
 function evMatch(n, dim, val) {
   if (dim === 'mes') return n.mesRef === val;
